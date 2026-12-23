@@ -94,7 +94,9 @@ export function commonWork(options: {
 	// worker 工作状态统一通过 CommonEvents.emitWorkerStateChange 广播：
 	// 结果面板按钮显隐与搜题气泡均以该事件为唯一数据源
 
-	CommonProject.scripts.settings.on('answerer-wrapper-change', async (curr, prev) => {
+	let disposed = false;
+	const onAnswererChange = async (curr: AnswererWrapper[]) => {
+		if (disposed) return;
 		$console.log('answerer-wrapper-change curr.length', curr.length);
 		if (curr.length > 0) {
 			state.checkFailed = false;
@@ -102,7 +104,8 @@ export function commonWork(options: {
 			await closeAnswerWrapperEmptyWarning();
 			start();
 		}
-	});
+	};
+	CommonProject.scripts.settings.on('answerer-wrapper-change', onAnswererChange);
 	const workOptions = CommonProject.scripts.settings.methods.getWorkOptions();
 
 	/** 本次调用的可变状态（实例隔离，不与其它 commonWork 调用共享） */
@@ -273,7 +276,7 @@ export function commonWork(options: {
 
 	let starting = false;
 	const start = async (number = 1, restart = false) => {
-		if (starting || (state.running && !restart)) return;
+		if (disposed || starting || (state.running && !restart)) return;
 		if (state.checkFailed) return answerWrapperEmptyWarning(0);
 		const questions =
 			typeof options.questions === 'string'
@@ -299,6 +302,7 @@ export function commonWork(options: {
 				questions: questions.slice(number - 1)
 			};
 			await options.beforeRunning?.(task);
+			if (disposed) return;
 			state.worker = options.workerProvider(task);
 			state.running = !!state.worker;
 		} finally {
@@ -340,6 +344,20 @@ export function commonWork(options: {
 		}
 	};
 	if (options.mount_script?.panel) renderPanelBody();
+
+	/** SPA 切题时释放旧会话，尚未执行的倒计时回调由 disposed 拦截。 */
+	return () => {
+		if (disposed) return;
+		disposed = true;
+		CommonProject.scripts.settings.off('answerer-wrapper-change', onAnswererChange);
+		state.worker?.emit('close');
+		if (checkMessage instanceof MessageElement) checkMessage.remove();
+		iframeControl?.dispose();
+		if (options.mount_script) {
+			const binding = commonWorkRenderBindings.get(options.mount_script);
+			if (binding?.current === renderPanelBody) binding.current = () => {};
+		}
+	};
 }
 
 /**

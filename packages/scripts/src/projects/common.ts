@@ -8,7 +8,15 @@ import {
 } from '@ocsjs/core';
 import { $message, h, $gm, $store, Project, Script, $modal, $ui, MessageElement, cors } from 'easy-us';
 import type { AnswererWrapper } from '@ocsjs/core';
-import { CXProject, ICourseProject, IcveMoocProject, YKTProject, ZHSProject, ZJYProject } from '../index';
+import {
+	CXProject,
+	ICourseProject,
+	IcveMoocProject,
+	UnipusProject,
+	YKTProject,
+	ZHSProject,
+	ZJYProject
+} from '../index';
 import { BackgroundProject } from './background';
 import { enableCopy } from '../utils';
 import { SearchInfosElement } from '../elements/search.infos';
@@ -1745,13 +1753,15 @@ const createGuide = () => {
 			h(
 				'div',
 				{ style: { display: 'flex', flexWrap: 'wrap', gap: '4px', maxWidth: '400px' } },
-				[CXProject, ZHSProject, ZJYProject, IcveMoocProject, ICourseProject, YKTProject].map((project) => {
-					const btn = h('button', { className: 'base-style-button-secondary' }, [project.name]);
-					btn.onclick = () => {
-						showProjectDetails(project);
-					};
-					return h('span', [btn]);
-				})
+				[CXProject, ZHSProject, ZJYProject, IcveMoocProject, ICourseProject, YKTProject, UnipusProject].map(
+					(project) => {
+						const btn = h('button', { className: 'base-style-button-secondary' }, [project.name]);
+						btn.onclick = () => {
+							showProjectDetails(project);
+						};
+						return h('span', [btn]);
+					}
+				)
 			)
 		]),
 		h('div', { style: { margin: '12px 0px' } }, [
